@@ -1,0 +1,2341 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Captchaméléon — Dossier Projet Portfolio L1 Informatique</title>
+  <style>
+    :root {
+      --bg-page: #f1f5f9;
+      --bg-card: #ffffff;
+      --text-main: #0f172a;
+      --text-muted: #475569;
+      --primary: #0f766e;
+      --primary-light: #ccfbf1;
+      --secondary: #1d4ed8;
+      --accent: #6d28d9;
+      --danger: #dc2626;
+      --border: #cbd5e1;
+      --border-soft: #e2e8f0;
+      --shadow-sm: 0 2px 10px rgba(15, 23, 42, 0.05);
+      --shadow-md: 0 6px 18px rgba(15, 23, 42, 0.08);
+      --radius: 12px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+      background: var(--bg-page);
+      color: var(--text-main);
+      line-height: 1.56;
+      font-size: 13.8px;
+    }
+
+    /* ============================================================
+       ÉCRAN D'ENTRÉE : CAPTCHA COULEUR ALÉATOIRE AU LANCEMENT
+       ============================================================ */
+    .gate-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 9999;
+      background: rgba(15, 23, 42, 0.8);
+      backdrop-filter: blur(10px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      transition: opacity 0.35s ease, visibility 0.35s ease;
+    }
+
+    .gate-overlay.unlocked {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+
+    .gate-card {
+      background: #ffffff;
+      border-radius: 16px;
+      max-width: 470px;
+      width: 100%;
+      padding: 26px 28px;
+      box-shadow: 0 24px 50px rgba(0, 0, 0, 0.35);
+      border: 1px solid #e2e8f0;
+      text-align: center;
+    }
+
+    @keyframes shakeBox {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-9px); }
+      40% { transform: translateX(9px); }
+      60% { transform: translateX(-6px); }
+      80% { transform: translateX(6px); }
+    }
+
+    .gate-card.shake {
+      animation: shakeBox 0.38s ease;
+    }
+
+    .gate-badge {
+      display: inline-block;
+      background: #f0fdfa;
+      color: var(--primary);
+      border: 1px solid #99f6e4;
+      font-size: 0.74rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      padding: 3px 11px;
+      border-radius: 999px;
+      margin-bottom: 10px;
+    }
+
+    .gate-title {
+      font-size: 1.32rem;
+      font-weight: 800;
+      color: #0f172a;
+      margin-bottom: 6px;
+    }
+
+    .gate-desc {
+      font-size: 0.86rem;
+      color: var(--text-muted);
+      margin-bottom: 18px;
+    }
+
+    .color-compare-row {
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      align-items: center;
+      gap: 12px;
+      background: #f8fafc;
+      border: 1px solid var(--border-soft);
+      border-radius: 12px;
+      padding: 14px 16px;
+      margin-bottom: 16px;
+    }
+
+    .swatch-box {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .swatch-circle {
+      width: 68px;
+      height: 68px;
+      border-radius: 14px;
+      border: 3px solid #ffffff;
+      box-shadow: 0 4px 12px rgba(15, 23, 42, 0.16);
+      transition: background-color 0.08s linear;
+    }
+
+    .swatch-label {
+      font-size: 0.77rem;
+      font-weight: 700;
+      color: #334155;
+    }
+
+    .slider-wrapper {
+      margin-bottom: 14px;
+      text-align: left;
+    }
+
+    .hue-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 16px;
+      border-radius: 999px;
+      background: linear-gradient(
+        to right,
+        hsl(0, 85%, 52%),
+        hsl(60, 85%, 52%),
+        hsl(120, 85%, 52%),
+        hsl(180, 85%, 52%),
+        hsl(240, 85%, 52%),
+        hsl(300, 85%, 52%),
+        hsl(360, 85%, 52%)
+      );
+      outline: none;
+      cursor: pointer;
+      border: 2px solid #ffffff;
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.18);
+    }
+
+    .hue-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: #ffffff;
+      border: 3px solid #0f172a;
+      cursor: pointer;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
+    }
+
+    .hue-slider::-moz-range-thumb {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: #ffffff;
+      border: 3px solid #0f172a;
+      cursor: pointer;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
+    }
+
+    .gate-feedback {
+      min-height: 22px;
+      font-size: 0.82rem;
+      font-weight: 700;
+      margin-bottom: 12px;
+    }
+
+    .gate-feedback.error {
+      color: var(--danger);
+    }
+
+    .gate-feedback.success {
+      color: #15803d;
+    }
+
+    .gate-actions {
+      display: flex;
+      gap: 10px;
+    }
+
+    .btn-gate-validate {
+      flex: 1;
+      background: var(--primary);
+      color: #ffffff;
+      border: none;
+      padding: 10px 16px;
+      border-radius: 9px;
+      font-weight: 700;
+      font-size: 0.88rem;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+
+    .btn-gate-validate:hover {
+      background: #115e59;
+    }
+
+    /* ============================================================
+       BARRE SUPÉRIEURE & MISE EN PAGE DU DOSSIER
+       ============================================================ */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      background: rgba(255, 255, 255, 0.96);
+      backdrop-filter: blur(8px);
+      border-bottom: 1px solid var(--border-soft);
+      padding: 10px 22px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .topbar-brand {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 800;
+      font-size: 0.95rem;
+      color: var(--primary);
+    }
+
+    .topbar-nav {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .topbar-nav a {
+      text-decoration: none;
+      color: var(--text-muted);
+      font-size: 0.8rem;
+      font-weight: 600;
+      padding: 5px 9px;
+      border-radius: 6px;
+      transition: all 0.2s;
+    }
+
+    .topbar-nav a:hover {
+      background: var(--primary-light);
+      color: var(--primary);
+    }
+
+    .topbar-buttons {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .btn-gate-reopen {
+      background: #f0fdfa;
+      color: var(--primary);
+      border: 1px solid #99f6e4;
+      padding: 6px 11px;
+      border-radius: 7px;
+      font-weight: 600;
+      font-size: 0.79rem;
+      cursor: pointer;
+    }
+
+    .btn-gate-reopen:hover {
+      background: #ccfbf1;
+    }
+
+    .btn-print {
+      background: var(--primary);
+      color: #fff;
+      border: none;
+      padding: 7px 13px;
+      border-radius: 7px;
+      font-weight: 600;
+      font-size: 0.8rem;
+      cursor: pointer;
+    }
+
+    .btn-print:hover {
+      background: #115e59;
+    }
+
+    .container {
+      max-width: 1040px;
+      margin: 20px auto 46px;
+      padding: 0 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 22px;
+    }
+
+    .sheet {
+      background: var(--bg-card);
+      border: 1px solid var(--border-soft);
+      border-radius: var(--radius);
+      padding: 25px 30px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .poster-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      border-bottom: 1.5px solid var(--border-soft);
+      padding-bottom: 11px;
+      margin-bottom: 16px;
+    }
+
+    .badge-univ {
+      background: #eff6ff;
+      color: var(--secondary);
+      border: 1px solid #bfdbfe;
+      padding: 4px 12px;
+      border-radius: 999px;
+      font-size: 0.76rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+    }
+
+    .hero-grid {
+      display: grid;
+      grid-template-columns: 102px 1fr;
+      gap: 20px;
+      align-items: center;
+      margin-bottom: 16px;
+    }
+
+    .hero-title {
+      font-size: 2.02rem;
+      font-weight: 900;
+      letter-spacing: -0.02em;
+      color: #0f172a;
+      line-height: 1.1;
+    }
+
+    .hero-subtitle {
+      font-size: 0.99rem;
+      font-weight: 600;
+      color: var(--primary);
+      margin-top: 5px;
+    }
+
+    .hero-meta {
+      margin-top: 9px;
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .role-pill {
+      padding: 4px 11px;
+      border-radius: 6px;
+      font-size: 0.78rem;
+      font-weight: 600;
+    }
+
+    .role-web {
+      background: #f0fdfa;
+      color: #0f766e;
+      border: 1px solid #99f6e4;
+    }
+
+    .role-game {
+      background: #f5f3ff;
+      color: #6d28d9;
+      border: 1px solid #ddd6fe;
+    }
+
+    .box-highlight {
+      background: #f8fafc;
+      border-left: 4px solid var(--primary);
+      padding: 14px 18px;
+      border-radius: 0 8px 8px 0;
+      margin-bottom: 15px;
+    }
+
+    .box-highlight p + p {
+      margin-top: 9px;
+    }
+
+    .pillars-box {
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px 15px;
+      margin: 14px 0;
+      background: #ffffff;
+    }
+
+    .pillars-cols {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+    }
+
+    .pillar-col {
+      background: #f8fafc;
+      border: 1px solid var(--border-soft);
+      border-radius: 8px;
+      padding: 13px 14px;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .pillar-col p {
+      font-size: 0.82rem;
+      color: var(--text-main);
+    }
+
+    .kpi-strip {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+      margin-top: 14px;
+    }
+
+    .kpi-item {
+      background: #f8fafc;
+      border: 1px solid var(--border-soft);
+      border-radius: 8px;
+      padding: 10px 12px;
+      text-align: center;
+    }
+
+    .kpi-value {
+      font-size: 1.05rem;
+      font-weight: 800;
+      color: var(--primary);
+      display: block;
+    }
+
+    .kpi-desc {
+      font-size: 0.76rem;
+      color: var(--text-muted);
+    }
+
+    .section-header {
+      margin-bottom: 13px;
+      padding-bottom: 8px;
+      border-bottom: 1.5px solid var(--border-soft);
+    }
+
+    .section-header h2 {
+      font-size: 1.22rem;
+      color: #0f172a;
+      font-weight: 800;
+    }
+
+    .lead-text {
+      color: var(--text-main);
+      margin-bottom: 12px;
+    }
+
+    .journey-steps {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 11px;
+      margin: 12px 0 16px;
+    }
+
+    .journey-step {
+      background: #f8fafc;
+      border: 1px solid #cbd5e1;
+      border-top: 3px solid var(--secondary);
+      border-radius: 8px;
+      padding: 12px 13px;
+      font-size: 0.81rem;
+    }
+
+    .step-index {
+      display: inline-block;
+      font-weight: 800;
+      font-size: 0.77rem;
+      color: var(--secondary);
+      background: #eff6ff;
+      padding: 1px 7px;
+      border-radius: 4px;
+      margin-bottom: 6px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 10px 0 4px;
+      font-size: 0.82rem;
+    }
+
+    th, td {
+      padding: 8px 11px;
+      border: 1px solid var(--border-soft);
+      text-align: left;
+      vertical-align: top;
+    }
+
+    th {
+      background: #f1f5f9;
+      color: #0f172a;
+      font-weight: 700;
+    }
+
+    tr:nth-child(even) td {
+      background: #fafbfc;
+    }
+
+    /* Architecture & Explication du programme (Page 3) */
+    .steps-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 11px;
+      margin-top: 11px;
+    }
+
+    .step-card {
+      border: 1px solid var(--border-soft);
+      border-radius: 10px;
+      padding: 11px 14px;
+      background: #ffffff;
+      border-left: 4px solid var(--secondary);
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .step-card.web-focus { border-left-color: #0f766e; }
+    .step-card.game-focus { border-left-color: #6d28d9; }
+
+    .step-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .step-num-tag {
+      font-weight: 800;
+      font-size: 0.8rem;
+      color: #0f172a;
+    }
+
+    .step-owner {
+      font-size: 0.69rem;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 999px;
+      text-transform: uppercase;
+      white-space: nowrap;
+    }
+
+    .owner-web { background: #ccfbf1; color: #0f766e; }
+    .owner-game { background: #ede9fe; color: #6d28d9; }
+    .owner-both { background: #dbeafe; color: #1d4ed8; }
+
+    .step-card p {
+      font-size: 0.81rem;
+      color: var(--text-main);
+    }
+
+    .program-flow-box {
+      margin-top: 13px;
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 13px 16px;
+    }
+
+    .program-flow-caption {
+      font-size: 0.83rem;
+      font-weight: 800;
+      color: #0f172a;
+      margin-bottom: 9px;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+    }
+
+    .program-flow-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    .program-flow-list li {
+      display: grid;
+      grid-template-columns: 26px 1fr;
+      gap: 9px;
+      align-items: start;
+      font-size: 0.81rem;
+      color: var(--text-main);
+    }
+
+    .flow-bullet {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: var(--primary);
+      color: #ffffff;
+      font-weight: 800;
+      font-size: 0.74rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-top: 1px;
+    }
+
+    /* Galerie des 4 exemples */
+    .examples-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 15px;
+      margin-top: 11px;
+    }
+
+    .site-mockup {
+      border: 1px solid #cbd5e1;
+      border-radius: 12px;
+      overflow: hidden;
+      background: #fff;
+      box-shadow: var(--shadow-md);
+      display: flex;
+      flex-direction: column;
+    }
+
+    .browser-bar {
+      background: #e2e8f0;
+      padding: 5px 10px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      border-bottom: 1px solid #cbd5e1;
+    }
+
+    .dots { display: flex; gap: 4px; }
+    .dot { width: 8px; height: 8px; border-radius: 50%; }
+    .dot-r { background: #ef4444; }
+    .dot-y { background: #f59e0b; }
+    .dot-g { background: #22c55e; }
+
+    .url-bar {
+      background: #ffffff;
+      border-radius: 5px;
+      padding: 2px 8px;
+      font-size: 0.7rem;
+      color: #475569;
+      flex: 1;
+      font-family: monospace;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .btn-reload-sim {
+      background: #ffffff;
+      border: 1px solid #94a3b8;
+      color: #0f172a;
+      border-radius: 5px;
+      padding: 2px 7px;
+      font-size: 0.69rem;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.15s;
+    }
+
+    .btn-reload-sim:hover {
+      background: #0f766e;
+      color: #ffffff;
+      border-color: #0f766e;
+    }
+
+    .mockup-body {
+      padding: 11px 13px;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 7px;
+    }
+
+    .pack-meta-bar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 5px;
+      font-size: 0.69rem;
+    }
+
+    .meta-chip {
+      padding: 2px 7px;
+      border-radius: 4px;
+      font-weight: 600;
+      border: 1px solid rgba(0,0,0,0.1);
+    }
+
+    .captcha-widget-box {
+      padding: 8px 10px;
+      border: 1.5px dashed rgba(0,0,0,0.22);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .captcha-widget-header {
+      width: 100%;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.72rem;
+      font-weight: 700;
+      gap: 6px;
+    }
+
+    .mini-canvas {
+      border-radius: 6px;
+      cursor: pointer;
+      display: block;
+      max-width: 100%;
+      touch-action: none;
+    }
+
+    .widget-footer-bar {
+      width: 100%;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.68rem;
+      opacity: 0.9;
+    }
+
+    .reset-link {
+      text-decoration: underline;
+      cursor: pointer;
+    }
+
+    .mockup-submit {
+      width: 100%;
+      padding: 7px;
+      border: none;
+      font-weight: 700;
+      font-size: 0.8rem;
+      cursor: pointer;
+    }
+
+    .mockup-submit:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+
+    .theme-pizza { background: #fffdf9; color: #2c1810; font-family: Georgia, serif; }
+    .theme-pizza .captcha-widget-box { background: #fef2f2; border-color: #c0392b; border-radius: 14px; }
+    .theme-pizza .mockup-submit { background: #c0392b; color: #fff; border-radius: 14px; }
+
+    .theme-florist { background: #faf6f2; color: #2f3e34; font-family: Georgia, serif; }
+    .theme-florist .captcha-widget-box { background: #fdf2f8; border-color: #d96b8a; border-radius: 20px; }
+    .theme-florist .mockup-submit { background: #4a7c59; color: #fff; border-radius: 20px; }
+
+    .theme-bank { background: #f4f6f9; color: #0f2942; font-family: 'Segoe UI', Arial, sans-serif; }
+    .theme-bank .captcha-widget-box { background: #ffffff; border-color: #0f2942; border-radius: 4px; }
+    .theme-bank .mockup-submit { background: #0f2942; color: #f8fafc; border-radius: 4px; }
+
+    .theme-gaming { background: #0b0f19; color: #e2e8f0; font-family: 'Segoe UI', sans-serif; }
+    .theme-gaming .captcha-widget-box { background: #131b2e; border-color: #7c3aed; border-radius: 8px; }
+    .theme-gaming .mockup-submit { background: linear-gradient(90deg, #7c3aed, #06b6d4); color: #ffffff; border-radius: 8px; }
+
+    @media (max-width: 820px) {
+      .examples-grid, .pillars-cols, .steps-grid { grid-template-columns: 1fr; }
+      .journey-steps, .kpi-strip { grid-template-columns: repeat(2, 1fr); }
+      .hero-grid { grid-template-columns: 1fr; text-align: center; }
+      .hero-grid svg { margin: 0 auto; }
+    }
+
+    @media print {
+      @page {
+        size: A4;
+        margin: 9mm 10mm;
+      }
+      body {
+        background: #ffffff;
+        font-size: 10.8px;
+        line-height: 1.38;
+      }
+      .topbar, .gate-overlay { display: none !important; }
+      .container {
+        margin: 0;
+        padding: 0;
+        max-width: 100%;
+        gap: 10px;
+      }
+      .sheet {
+        box-shadow: none;
+        border: 1px solid #cbd5e1;
+        padding: 14px 18px;
+      }
+      .page-break-before {
+        page-break-before: always;
+      }
+      .site-mockup, .step-card, .pillars-box, .journey-step, .program-flow-box {
+        page-break-inside: avoid;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ========================================================= -->
+  <!-- CAPTCHA D'ENTRÉE AU LANCEMENT : CURSEUR COULEUR ALÉATOIRE -->
+  <!-- ========================================================= -->
+  <div id="gate-overlay" class="gate-overlay" role="dialog" aria-modal="true" aria-labelledby="gate-title">
+    <div id="gate-card" class="gate-card">
+      <span class="gate-badge">🦎 Démonstration Captchaméléon</span>
+      <h2 id="gate-title" class="gate-title">Calibrez la couleur du caméléon</h2>
+      <p class="gate-desc">
+        Déplacez le curseur pour reproduire la teinte générée aléatoirement ci-dessous avant d'accéder au dossier. En cas d'écart trop important, une nouvelle couleur est tirée au sort.
+      </p>
+
+      <div class="color-compare-row">
+        <div class="swatch-box">
+          <div id="target-swatch" class="swatch-circle"></div>
+          <span class="swatch-label">Couleur cible</span>
+        </div>
+
+        <svg width="64" height="64" viewBox="0 0 140 140" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <path d="M44 92 C24 92, 22 68, 38 66 C48 65, 50 76, 42 79" fill="none" id="gate-chameleon-tail" stroke="#0f766e" stroke-width="7" stroke-linecap="round"/>
+          <path d="M42 90 C42 54, 82 40, 108 62 C116 69, 114 84, 100 88 L52 90 Z" id="gate-chameleon-body" fill="#0f766e"/>
+          <circle cx="96" cy="66" r="10" fill="#ffffff"/>
+          <circle cx="98" cy="66" r="5" fill="#0f172a"/>
+          <circle cx="100" cy="64" r="1.8" fill="#ffffff"/>
+        </svg>
+
+        <div class="swatch-box">
+          <div id="user-swatch" class="swatch-circle"></div>
+          <span class="swatch-label">Votre réglage</span>
+        </div>
+      </div>
+
+      <div class="slider-wrapper">
+        <input id="hue-slider" class="hue-slider" type="range" min="0" max="360" value="180" aria-label="Curseur de sélection de couleur" />
+      </div>
+
+      <div id="gate-feedback" class="gate-feedback"></div>
+
+      <div class="gate-actions">
+        <button id="btn-validate-color" class="btn-gate-validate" onclick="verifyGateColor()">
+          Valider la couleur
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- BARRE DE NAVIGATION                                       -->
+  <!-- ========================================================= -->
+  <header class="topbar">
+    <div class="topbar-brand">
+      <span>🦎 CAPTCHAMÉLÉON</span>
+      <span style="font-weight:400; color:#64748b; font-size:0.82rem;">| Dossier Portfolio L1 Informatique</span>
+    </div>
+    <nav class="topbar-nav">
+      <a href="#presentation">Présentation</a>
+      <a href="#offre-client">Intégration client</a>
+      <a href="#architecture">Architecture</a>
+      <a href="#exemples">Démonstrations</a>
+      <a href="#bilan">Bilan L1</a>
+      <a href="https://ttsaillylys.fr">Bilan L1</a>
+
+    </nav>
+    <div class="topbar-buttons">
+      <button class="btn-gate-reopen" onclick="openGateCaptcha()">🎨 Rejouer le CAPTCHA d'entrée</button>
+      <button class="btn-print" onclick="window.print()">🖨️ PDF (5 pages)</button>
+    </div>
+  </header>
+
+  <main class="container">
+
+    <!-- ========================================================= -->
+    <!-- PAGE 1 : PRÉSENTATION DU PROJET                           -->
+    <!-- ========================================================= -->
+    <section id="presentation" class="sheet">
+      <div class="poster-header">
+        <span class="badge-univ">Licence 1 Informatique • Projet Portfolio</span>
+        <span style="font-size:0.81rem; color:#475569; font-weight:600;">Orientation : Développement Web</span>
+      </div>
+
+      <div class="hero-grid">
+        <svg width="100" height="100" viewBox="0 0 140 140" xmlns="http://www.w3.org/2000/svg" aria-label="Logo Captchaméléon">
+          <defs>
+            <linearGradient id="chameleonGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="#0f766e"/>
+              <stop offset="55%" stop-color="#2563eb"/>
+              <stop offset="100%" stop-color="#7c3aed"/>
+            </linearGradient>
+          </defs>
+          <rect x="6" y="6" width="128" height="128" rx="28" fill="#f0fdfa" stroke="url(#chameleonGrad)" stroke-width="4"/>
+          <path d="M44 92 C24 92, 22 68, 38 66 C48 65, 50 76, 42 79" fill="none" stroke="#0f766e" stroke-width="6" stroke-linecap="round"/>
+          <path d="M42 90 C42 54, 82 40, 108 62 C116 69, 114 84, 100 88 L52 90 Z" fill="url(#chameleonGrad)"/>
+          <path d="M54 55 L60 45 L67 51 L75 43 L82 50 L90 45 L94 54" fill="none" stroke="#06b6d4" stroke-width="3.5" stroke-linejoin="round"/>
+          <circle cx="96" cy="66" r="10" fill="#ffffff"/>
+          <circle cx="98" cy="66" r="5" fill="#0f172a"/>
+          <circle cx="100" cy="64" r="1.8" fill="#ffffff"/>
+          <rect x="62" y="66" width="18" height="18" rx="5" fill="#ffffff" opacity="0.92"/>
+          <path d="M71 70 V80 M66 75 H76" stroke="#0f766e" stroke-width="2.5" stroke-linecap="round"/>
+        </svg>
+
+        <div>
+          <h1 class="hero-title">CAPTCHAMÉLÉON</h1>
+          <div class="hero-subtitle">Des mini-jeux sur mesure greffés sur un site existant sans en modifier le code</div>
+          <div class="hero-meta">
+            <span class="role-pill role-web">💻 Intégration web universelle, rotation auto &amp; sécurité serveur</span>
+            <span class="role-pill role-game">🎮 Conception de mini-jeux sur mesure de 3 secondes</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="box-highlight">
+        <p>
+          Les tests de sécurité classiques (grilles d'images floues, reconnaissance d'objets répétitive ou caractères déformés) ralentissent la navigation, provoquent des abandons de formulaire — notamment sur mobile — et rompent l'harmonie graphique des sites web. Par ailleurs, la majorité des entreprises exploitent déjà un site en production (WordPress, Shopify, PrestaShop ou développement spécifique) et renoncent à installer une nouvelle solution si cela exige de réécrire leurs pages ou de mobiliser un prestataire technique.
+        </p>
+        <p>
+          <strong>Captchaméléon</strong> répond à cette double problématique en associant deux volets complémentaires : la création de <strong>mini-jeux rapides de trois secondes</strong> conçus aux couleurs et à l'univers de chaque marque, et un <strong>moteur d'injection web</strong> capable de greffer ces épreuves directement sur les formulaires d'un site existant sans toucher à son code source, tout en faisant tourner automatiquement les jeux du catalogue à chaque chargement de page.
+        </p>
+      </div>
+
+      <div class="pillars-box">
+        <div class="pillars-cols">
+          <div class="pillar-col">
+            <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#7c3aed" stroke-width="2">
+              <rect x="2" y="6" width="20" height="12" rx="4"></rect>
+              <line x1="6" y1="12" x2="10" y2="12"></line>
+              <line x1="8" y1="10" x2="8" y2="14"></line>
+              <circle cx="15" cy="11" r="1"></circle>
+              <circle cx="18" cy="13" r="1"></circle>
+            </svg>
+            <p>Un catalogue de mini-jeux exclusifs et ultra-légers dessinés sur mesure selon l'identité visuelle, les couleurs et le secteur d'activité de chaque entreprise.</p>
+          </div>
+          <div class="pillar-col">
+            <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#0f766e" stroke-width="2">
+              <polyline points="23 4 23 10 17 10"></polyline>
+              <polyline points="1 20 1 14 7 14"></polyline>
+              <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path>
+            </svg>
+            <p>Une greffe non intrusive sur les formulaires déjà en ligne, accompagnée d'une isolation CSS (Shadow DOM) et d'une rotation automatique des épreuves.</p>
+          </div>
+          <div class="pillar-col">
+            <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#2563eb" stroke-width="2">
+              <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+              <polyline points="9 12 11 14 15 10"></polyline>
+            </svg>
+            <p>Une analyse comportementale côté serveur des micro-courbes de souris, vitesses et temps de réaction afin de bloquer les robots automatisés.</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="kpi-strip">
+        <div class="kpi-item">
+          <span class="kpi-value">&lt; 3 sec</span>
+          <span class="kpi-desc">Durée moyenne de résolution par un humain</span>
+        </div>
+        <div class="kpi-item">
+          <span class="kpi-value">0 ligne</span>
+          <span class="kpi-desc">Modification requise dans le code du site hôte</span>
+        </div>
+        <div class="kpi-item">
+          <span class="kpi-value">2 à 5 jeux</span>
+          <span class="kpi-desc">Catalogue dédié alterné à chaque visite</span>
+        </div>
+        <div class="kpi-item">
+          <span class="kpi-value">Instantané</span>
+          <span class="kpi-desc">Ultra-léger : ne ralentit jamais l'affichage du site</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- PAGE 2 : DÉPLOIEMENT CLIENT & COMPARAISON (VULGARISÉ)     -->
+    <!-- ========================================================= -->
+    <section id="offre-client" class="sheet page-break-before">
+      <div class="section-header">
+        <h2>Déploiement auprès d'une entreprise et comparaison</h2>
+      </div>
+
+      <p class="lead-text">
+        Pour qu'un commerçant, une PME ou une boutique en ligne puisse installer la solution sans effort technique, la mise en place se fait de l'extérieur en quatre étapes simples, sans jamais toucher au site déjà existant :
+      </p>
+
+      <div class="journey-steps">
+        <div class="journey-step">
+          <span class="step-index">01 • Analyse du site</span>
+          <p>Étude du site déjà en ligne pour repérer ses couleurs, ses polices d'écriture, son univers métier et les formulaires à protéger (commande, inscription, contact).</p>
+        </div>
+        <div class="journey-step">
+          <span class="step-index">02 • Jeux sur mesure</span>
+          <p>Création de deux à cinq mini-jeux uniques reprenant les objets et les couleurs de l'entreprise, avec des règles simples mais impossibles à réussir au hasard.</p>
+        </div>
+        <div class="journey-step">
+          <span class="step-index">03 • Installation en 1 clic</span>
+          <p>Activation depuis l'outil de gestion du site (comme WordPress ou Google Tag Manager) : Captchaméléon repère tout seul les formulaires sans avoir besoin de modifier le site.</p>
+        </div>
+        <div class="journey-step">
+          <span class="step-index">04 • Suivi &amp; variété</span>
+          <p>Changement automatique du mini-jeu à chaque visite et suivi clair des résultats (visiteurs validés, robots bloqués, temps moyen) depuis un tableau de bord.</p>
+        </div>
+      </div>
+
+      <table>
+        <thead>
+          <tr>
+            <th style="width:23%;">Critère</th>
+            <th style="width:38%;">CAPTCHA traditionnel</th>
+            <th style="width:39%;">Captchaméléon</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>Installation sur le site</strong></td>
+            <td>Oblige un informaticien à ouvrir le code du site et à modifier chaque formulaire un par un.</td>
+            <td>S'ajoute automatiquement de l'extérieur : aucune modification n'est demandée sur le site existant.</td>
+          </tr>
+          <tr>
+            <td><strong>Rapidité pour le visiteur</strong></td>
+            <td>10 à 20 secondes en moyenne, ce qui agace les clients et les pousse à quitter le site avant de payer.</td>
+            <td>Moins de 3 secondes grâce à un geste simple et intuitif (glisser, tracer, attraper ou cliquer dans l'ordre).</td>
+          </tr>
+          <tr>
+            <td><strong>Variété des épreuves</strong></td>
+            <td>Toujours les mêmes tests répétitifs partout sur Internet, ce qui lasse rapidement les visiteurs.</td>
+            <td>Le mini-jeu change automatiquement à chaque nouvelle visite grâce au catalogue créé pour l'entreprise.</td>
+          </tr>
+          <tr>
+            <td><strong>Apparence sur le site</strong></td>
+            <td>Encadré gris standard qui ne va pas avec le style du site et casse l'image de marque.</td>
+            <td>Design créé sur mesure aux couleurs et au style du site, comme s'il en faisait partie depuis le début.</td>
+          </tr>
+          <tr>
+            <td><strong>Sécurité anti-robot</strong></td>
+            <td>De plus en plus facilement contourné par les programmes automatiques qui savent lire les images.</td>
+            <td>Double protection : le jeu sanctionne toute erreur et le système vérifie que les mouvements de souris sont bien humains.</td>
+          </tr>
+          <tr>
+            <td><strong>Vitesse du site</strong></td>
+            <td>Outils lourds qui ralentissent l'ouverture des pages, surtout sur téléphone portable.</td>
+            <td>Outil ultra-léger qui s'affiche instantanément une fois la page ouverte, sans jamais ralentir le site.</td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- PAGE 3 : ARCHITECTURE & EXPLICATION DU PROGRAMME          -->
+    <!-- ========================================================= -->
+    <section id="architecture" class="sheet page-break-before">
+      <div class="section-header">
+        <h2>Fonctionnement technique et architecture</h2>
+      </div>
+
+      <div style="margin: 4px 0 12px; background:#f8fafc; border:1px solid #cbd5e1; border-radius:10px; padding:9px; text-align:center;">
+        <svg width="100%" height="114" viewBox="0 0 920 114" xmlns="http://www.w3.org/2000/svg">
+          <rect x="8" y="7" width="188" height="98" rx="10" fill="#ffffff" stroke="#64748b" stroke-width="2"/>
+          <text x="102" y="27" text-anchor="middle" font-weight="bold" font-size="11" fill="#334155">SITE CLIENT EXISTANT</text>
+          <text x="102" y="44" text-anchor="middle" font-size="9.8" fill="#334155">Déjà en ligne : aucune</text>
+          <text x="102" y="58" text-anchor="middle" font-size="9.8" fill="#64748b">retouche de son code requise</text>
+          <rect x="27" y="74" width="150" height="20" rx="5" fill="#f1f5f9"/>
+          <text x="102" y="88" text-anchor="middle" font-weight="bold" font-size="9.5" fill="#475569">Code source intact</text>
+
+          <line x1="198" y1="56" x2="233" y2="56" stroke="#475569" stroke-width="2"/>
+          <polygon points="233,51 243,56 233,61" fill="#475569"/>
+
+          <rect x="245" y="7" width="198" height="98" rx="10" fill="#ffffff" stroke="#0f766e" stroke-width="2"/>
+          <text x="344" y="27" text-anchor="middle" font-weight="bold" font-size="11" fill="#0f766e">INJECTION &amp; ROTATION</text>
+          <text x="344" y="44" text-anchor="middle" font-size="9.8" fill="#334155">Détecte le &lt;form&gt; et pioche</text>
+          <text x="344" y="58" text-anchor="middle" font-size="9.8" fill="#64748b">un jeu différent au chargement</text>
+          <rect x="269" y="74" width="150" height="20" rx="5" fill="#ccfbf1"/>
+          <text x="344" y="88" text-anchor="middle" font-weight="bold" font-size="9.5" fill="#0f766e">Moteur Front-End</text>
+
+          <line x1="445" y1="56" x2="480" y2="56" stroke="#475569" stroke-width="2"/>
+          <polygon points="480,51 490,56 480,61" fill="#475569"/>
+
+          <rect x="492" y="7" width="192" height="98" rx="10" fill="#ffffff" stroke="#7c3aed" stroke-width="2"/>
+          <text x="588" y="27" text-anchor="middle" font-weight="bold" font-size="11" fill="#7c3aed">PACK MINI-JEUX (3 SEC)</text>
+          <text x="588" y="44" text-anchor="middle" font-size="9.8" fill="#334155">Jeux A, B, C dessinés sur</text>
+          <text x="588" y="58" text-anchor="middle" font-size="9.8" fill="#64748b">mesure aux couleurs du client</text>
+          <rect x="513" y="74" width="150" height="20" rx="5" fill="#ede9fe"/>
+          <text x="588" y="88" text-anchor="middle" font-weight="bold" font-size="9.5" fill="#6d28d9">HTML5 Canvas</text>
+
+          <line x1="686" y1="56" x2="721" y2="56" stroke="#475569" stroke-width="2"/>
+          <polygon points="721,51 731,56 721,61" fill="#475569"/>
+
+          <rect x="733" y="7" width="179" height="98" rx="10" fill="#ffffff" stroke="#2563eb" stroke-width="2"/>
+          <text x="822" y="27" text-anchor="middle" font-weight="bold" font-size="11" fill="#2563eb">CONTRÔLE SERVEUR</text>
+          <text x="822" y="44" text-anchor="middle" font-size="9.8" fill="#334155">Analyse la trajectoire souris</text>
+          <text x="822" y="58" text-anchor="middle" font-size="9.8" fill="#64748b">et libère l'envoi du formulaire</text>
+          <rect x="747" y="74" width="150" height="20" rx="5" fill="#dbeafe"/>
+          <text x="822" y="88" text-anchor="middle" font-weight="bold" font-size="9.5" fill="#1d4ed8">Sécurité back-end</text>
+        </svg>
+      </div>
+
+      <div class="steps-grid">
+        <div class="step-card">
+          <div class="step-meta">
+            <span class="step-num-tag">01 • Contrat d'interface standardisé</span>
+            <span class="step-owner owner-both">Web &amp; Jeu</span>
+          </div>
+          <p>
+            Le dépôt GitHub sépare le moteur d'intégration web du catalogue des mini-jeux. Chaque jeu implémente la même interface d'entrée/sortie : il reçoit son conteneur d'affichage et renvoie l'état de réussite accompagné des coordonnées horodatées du curseur.
+          </p>
+        </div>
+
+        <div class="step-card web-focus">
+          <div class="step-meta">
+            <span class="step-num-tag">02 • Greffe DOM non intrusive</span>
+            <span class="step-owner owner-web">Développement Web</span>
+          </div>
+          <p>
+            Le moteur web analyse dynamiquement l'arbre HTML de la page hôte pour repérer les formulaires actifs, insère l'encart du mini-jeu juste avant le bouton de validation et intercepte toute tentative d'envoi prématurée.
+          </p>
+        </div>
+
+        <div class="step-card game-focus">
+          <div class="step-meta">
+            <span class="step-num-tag">03 • Mini-jeux ultra-légers avec gestion d'erreur</span>
+            <span class="step-owner owner-game">Création Jeux</span>
+          </div>
+          <p>
+            Réalisés en HTML5 Canvas (ultra-légers et instantanés), les mini-jeux intègrent des conditions d'échec strictes (zone interdite touchée, séquence inversée, cible manquée) qui réinitialisent immédiatement la partie pour neutraliser les clics aléatoires.
+          </p>
+        </div>
+
+        <div class="step-card web-focus">
+          <div class="step-meta">
+            <span class="step-num-tag">04 • Isolation graphique &amp; rotation</span>
+            <span class="step-owner owner-web">Développement Web</span>
+          </div>
+          <p>
+            Le module s'encapsule dans un <em>Shadow DOM</em> fermé afin d'empêcher tout conflit entre les styles CSS du site client et ceux du mini-jeu, tout en mémorisant le dernier jeu affiché pour éviter les répétitions immédiates.
+          </p>
+        </div>
+      </div>
+
+      <!-- Explication complète du programme à la place du bloc de code -->
+      <div class="program-flow-box">
+        <div class="program-flow-caption">Déroulement pas à pas du programme lors de la visite d'un utilisateur</div>
+        <ul class="program-flow-list">
+          <li>
+            <span class="flow-bullet">1</span>
+            <span><strong>Identification du site et tirage sans répétition :</strong> dès que la page du site client est chargée, le programme lit le nom de domaine actif, récupère le catalogue de mini-jeux associé à cette entreprise et consulte la mémoire de session du navigateur afin de sélectionner un jeu différent de celui affiché lors de la visite précédente.</span>
+          </li>
+          <li>
+            <span class="flow-bullet">2</span>
+            <span><strong>Repérage des formulaires et verrouillage de l'envoi :</strong> le script parcourt automatiquement les formulaires présents dans la page, crée une zone isolée (<em>Shadow DOM</em>) juste au-dessus du bouton de validation existant et bloque l'événement de soumission tant que le défi n'est pas résolu.</span>
+          </li>
+          <li>
+            <span class="flow-bullet">3</span>
+            <span><strong>Exécution du mini-jeu et contrôle des erreurs :</strong> l'utilisateur réalise le geste demandé en moins de trois secondes. Si une règle n'est pas respectée (obstacle touché, mauvais ordre, trajectoire imprécise), le programme interrompt la tentative, affiche une alerte visuelle et remet l'épreuve à zéro.</span>
+          </li>
+          <li>
+            <span class="flow-bullet">4</span>
+            <span><strong>Collecte comportementale et vérification serveur :</strong> pendant la partie, le programme enregistre discrètement les positions successives et les micro-accélérations du curseur. Une fois le jeu réussi, ces données sont transmises au serveur qui vérifie le caractère naturel du mouvement humain (par opposition aux trajectoires rectilignes et constantes d'un robot).</span>
+          </li>
+          <li>
+            <span class="flow-bullet">5</span>
+            <span><strong>Délivrance du jeton et déblocage du formulaire :</strong> lorsque le serveur valide la session, il renvoie un jeton cryptographique à usage unique que le script insère dans un champ caché du formulaire ; le bouton d'envoi se déverrouille alors automatiquement et l'utilisateur peut finaliser son action.</span>
+          </li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- PAGE 4 : GALERIE DES 4 EXEMPLES INTERACTIFS AVEC ERREURS  -->
+    <!-- ========================================================= -->
+    <section id="exemples" class="sheet page-break-before">
+      <div class="section-header">
+        <h2>Démonstrations interactives avec gestion d'erreurs</h2>
+      </div>
+
+      <p class="lead-text">
+        Testez les quatre intégrations ci-dessous : chaque épreuve comporte des règles précises (zones interdites, ordre à respecter, trajectoire). En cas d'erreur, l'épreuve se réinitialise et doit être refaite intégralement. Utilisez <strong>« 🔄 Recharger la page »</strong> pour alterner entre les jeux de chaque catalogue.
+      </p>
+
+      <div class="examples-grid">
+
+        <!-- EXEMPLE 1 : PIZZERIA -->
+        <article class="site-mockup">
+          <div class="browser-bar">
+            <div class="dots"><span class="dot dot-r"></span><span class="dot dot-y"></span><span class="dot dot-g"></span></div>
+            <div class="url-bar">bella-napoli-pizzeria.fr/commander</div>
+            <button class="btn-reload-sim" onclick="reloadPizzaSite()">🔄 Recharger la page</button>
+          </div>
+          <div class="mockup-body theme-pizza">
+            <div>
+              <svg width="100%" height="82" viewBox="0 0 400 82" xmlns="http://www.w3.org/2000/svg" style="border-radius:8px; display:block; margin-bottom:5px;">
+                <rect width="400" height="82" fill="#3b1d14"/>
+                <rect y="62" width="400" height="20" fill="#c0392b"/>
+                <circle cx="72" cy="41" r="30" fill="#e67e22"/>
+                <circle cx="72" cy="41" r="24" fill="#f1c40f"/>
+                <circle cx="72" cy="41" r="21" fill="#e74c3c" opacity="0.88"/>
+                <circle cx="64" cy="34" r="4" fill="#fffdf9"/>
+                <circle cx="82" cy="39" r="5" fill="#fffdf9"/>
+                <circle cx="70" cy="51" r="4" fill="#fffdf9"/>
+                <text x="126" y="30" fill="#fffdf9" font-family="Georgia, serif" font-weight="bold" font-size="16">Pizzeria Bella Napoli</text>
+                <text x="126" y="46" fill="#f9e79f" font-family="Georgia, serif" font-size="10.5">Pizza artisanale • Commande en ligne</text>
+                <rect x="126" y="52" width="138" height="16" rx="8" fill="#27ae60"/>
+                <text x="195" y="63" text-anchor="middle" fill="#ffffff" font-family="sans-serif" font-weight="bold" font-size="8.8">Pack sur mesure : 2 jeux</text>
+              </svg>
+
+              <div class="pack-meta-bar">
+                <span class="meta-chip" style="background:#fef2f2; color:#991b1b;">Thème : Pizzeria</span>
+                <span id="badge-pizza-game" class="meta-chip" style="background:#dcfce7; color:#166534;">Jeu affiché : 1 / 2</span>
+              </div>
+            </div>
+
+            <div class="captcha-widget-box">
+              <div class="captcha-widget-header">
+                <span id="title-pizza">🍕 Coupez en 6 parts en passant par le centre</span>
+                <span id="status-pizza" style="color:#c0392b;">0 / 3</span>
+              </div>
+              <canvas id="canvas-pizza" class="mini-canvas" width="320" height="94"></canvas>
+              <div class="widget-footer-bar">
+                <span id="hint-pizza">Attention : un trait hors centre annule tout</span>
+                <span class="reset-link" onclick="initPizzaGame()">↻ Réessayer</span>
+              </div>
+            </div>
+
+            <button id="btn-pizza" class="mockup-submit" disabled onclick="alert('Commande Bella Napoli validée !')">
+              🔒 Complétez le défi pour commander (14,50 €)
+            </button>
+          </div>
+        </article>
+
+        <!-- EXEMPLE 2 : FLEURISTE -->
+        <article class="site-mockup">
+          <div class="browser-bar">
+            <div class="dots"><span class="dot dot-r"></span><span class="dot dot-y"></span><span class="dot dot-g"></span></div>
+            <div class="url-bar">atelier-floral-lille.fr/panier</div>
+            <button class="btn-reload-sim" onclick="reloadFloristSite()">🔄 Recharger la page</button>
+          </div>
+          <div class="mockup-body theme-florist">
+            <div>
+              <svg width="100%" height="82" viewBox="0 0 400 82" xmlns="http://www.w3.org/2000/svg" style="border-radius:10px; display:block; margin-bottom:5px;">
+                <rect width="400" height="82" fill="#fce7f3"/>
+                <path d="M62 50 L88 50 L84 76 L66 76 Z" fill="#ffffff" stroke="#d96b8a" stroke-width="2"/>
+                <line x1="75" y1="50" x2="62" y2="28" stroke="#4a7c59" stroke-width="2.5"/>
+                <line x1="75" y1="50" x2="75" y2="23" stroke="#4a7c59" stroke-width="2.5"/>
+                <line x1="75" y1="50" x2="88" y2="30" stroke="#4a7c59" stroke-width="2.5"/>
+                <circle cx="62" cy="27" r="8" fill="#f472b6"/>
+                <circle cx="75" cy="21" r="9.5" fill="#d96b8a"/>
+                <circle cx="88" cy="29" r="7.5" fill="#fb7185"/>
+                <text x="126" y="30" fill="#2f3e34" font-family="Georgia, serif" font-weight="bold" font-size="16">L'Atelier Floral</text>
+                <text x="126" y="46" fill="#6b7280" font-family="Georgia, serif" font-size="10.5">Bouquets de saison • Livraison</text>
+                <rect x="126" y="52" width="138" height="16" rx="8" fill="#d96b8a"/>
+                <text x="195" y="63" text-anchor="middle" fill="#ffffff" font-family="sans-serif" font-weight="bold" font-size="8.8">Pack sur mesure : 2 jeux</text>
+              </svg>
+
+              <div class="pack-meta-bar">
+                <span class="meta-chip" style="background:#fce7f3; color:#9d174d;">Thème : Fleuriste</span>
+                <span id="badge-florist-game" class="meta-chip" style="background:#dcfce7; color:#166534;">Jeu affiché : 1 / 2</span>
+              </div>
+            </div>
+
+            <div class="captcha-widget-box">
+              <div class="captcha-widget-header">
+                <span id="title-florist">🌸 Attrapez 4 pétales (évitez les épines !)</span>
+                <span id="status-florist" style="color:#d96b8a;">0 / 4</span>
+              </div>
+              <canvas id="canvas-florist" class="mini-canvas" width="320" height="94"></canvas>
+              <div class="widget-footer-bar">
+                <span id="hint-florist">Attention : toucher une épine remet à 0</span>
+                <span class="reset-link" onclick="initFloristGame()">↻ Réessayer</span>
+              </div>
+            </div>
+
+            <button id="btn-florist" class="mockup-submit" disabled onclick="alert('Commande confirmée chez L’Atelier Floral !')">
+              🔒 Complétez le défi pour valider
+            </button>
+          </div>
+        </article>
+
+        <!-- EXEMPLE 3 : BANQUE -->
+        <article class="site-mockup">
+          <div class="browser-bar">
+            <div class="dots"><span class="dot dot-r"></span><span class="dot dot-y"></span><span class="dot dot-g"></span></div>
+            <div class="url-bar">horizon-banque.fr/virement</div>
+            <button class="btn-reload-sim" onclick="reloadBankSite()">🔄 Recharger la page</button>
+          </div>
+          <div class="mockup-body theme-bank">
+            <div>
+              <svg width="100%" height="82" viewBox="0 0 400 82" xmlns="http://www.w3.org/2000/svg" style="border-radius:5px; display:block; margin-bottom:5px;">
+                <rect width="400" height="82" fill="#0f2942"/>
+                <rect x="20" y="14" width="90" height="53" rx="6" fill="#1e3a5f" stroke="#c59b27" stroke-width="2"/>
+                <rect x="30" y="25" width="14" height="10" rx="2" fill="#c59b27"/>
+                <line x1="30" y1="48" x2="78" y2="48" stroke="#94a3b8" stroke-width="2.5" stroke-linecap="round"/>
+                <text x="126" y="30" fill="#ffffff" font-family="Arial, sans-serif" font-weight="bold" font-size="15.5">HORIZON BANQUE</text>
+                <text x="126" y="46" fill="#cbd5e1" font-family="Arial, sans-serif" font-size="10.5">Espace client • Signature de virement</text>
+                <rect x="126" y="52" width="138" height="16" rx="3" fill="#c59b27"/>
+                <text x="195" y="63" text-anchor="middle" fill="#0f2942" font-family="Arial, sans-serif" font-weight="bold" font-size="8.8">Pack sur mesure : 2 jeux</text>
+              </svg>
+
+              <div class="pack-meta-bar">
+                <span class="meta-chip" style="background:#fef3c7; color:#92400e;">Thème : Banque</span>
+                <span id="badge-bank-game" class="meta-chip" style="background:#dbeafe; color:#1e40af;">Jeu affiché : 1 / 2</span>
+              </div>
+            </div>
+
+            <div class="captcha-widget-box">
+              <div class="captcha-widget-header">
+                <span id="title-bank">🛡️ Arrêtez le verrou dans la zone dorée</span>
+                <span id="status-bank" style="color:#b45309;">En attente</span>
+              </div>
+              <canvas id="canvas-bank" class="mini-canvas" width="320" height="94"></canvas>
+              <div class="widget-footer-bar">
+                <span id="hint-bank">Ne dépassez pas la zone rouge</span>
+                <span class="reset-link" onclick="initBankGame()">↻ Réessayer</span>
+              </div>
+            </div>
+
+            <button id="btn-bank" class="mockup-submit" disabled onclick="alert('Virement autorisé !')">
+              🔒 Déverrouillez pour signer le virement
+            </button>
+          </div>
+        </article>
+
+        <!-- EXEMPLE 4 : BOUTIQUE HIGH-TECH -->
+        <article class="site-mockup">
+          <div class="browser-bar">
+            <div class="dots"><span class="dot dot-r"></span><span class="dot dot-y"></span><span class="dot dot-g"></span></div>
+            <div class="url-bar">nexusgear-store.gg/inscription</div>
+            <button class="btn-reload-sim" onclick="reloadGamingSite()">🔄 Recharger la page</button>
+          </div>
+          <div class="mockup-body theme-gaming">
+            <div>
+              <svg width="100%" height="82" viewBox="0 0 400 82" xmlns="http://www.w3.org/2000/svg" style="border-radius:6px; display:block; margin-bottom:5px;">
+                <rect width="400" height="82" fill="#131b2e"/>
+                <rect x="20" y="16" width="90" height="44" rx="6" fill="#1e293b" stroke="#06b6d4" stroke-width="2"/>
+                <circle cx="46" cy="38" r="12" fill="#0f172a" stroke="#7c3aed" stroke-width="2"/>
+                <circle cx="46" cy="38" r="4" fill="#06b6d4"/>
+                <circle cx="84" cy="38" r="12" fill="#0f172a" stroke="#7c3aed" stroke-width="2"/>
+                <circle cx="84" cy="38" r="4" fill="#06b6d4"/>
+                <text x="126" y="30" fill="#ffffff" font-family="Arial, sans-serif" font-weight="bold" font-size="15.5">NEXUSGEAR STORE</text>
+                <text x="126" y="46" fill="#94a3b8" font-family="Arial, sans-serif" font-size="10.5">Boutique Gaming • Création de compte</text>
+                <rect x="126" y="52" width="138" height="16" rx="5" fill="#7c3aed"/>
+                <text x="195" y="63" text-anchor="middle" fill="#ffffff" font-family="Arial, sans-serif" font-weight="bold" font-size="8.8">Pack sur mesure : 2 jeux</text>
+              </svg>
+
+              <div class="pack-meta-bar">
+                <span class="meta-chip" style="background:#1e293b; color:#e2e8f0; border-color:#334155;">Thème : High-Tech</span>
+                <span id="badge-gaming-game" class="meta-chip" style="background:#164e63; color:#67e8f9;">Jeu affiché : 1 / 2</span>
+              </div>
+            </div>
+
+            <div class="captcha-widget-box">
+              <div class="captcha-widget-header">
+                <span id="title-gaming" style="color:#e2e8f0;">🎮 Attrapez 3 puces (évitez les virus !)</span>
+                <span id="status-gaming" style="color:#06b6d4;">0 / 3</span>
+              </div>
+              <canvas id="canvas-gaming" class="mini-canvas" width="320" height="94"></canvas>
+              <div class="widget-footer-bar" style="color:#94a3b8;">
+                <span id="hint-gaming">Survolez pour lancer • Évitez les triangles rouges</span>
+                <span class="reset-link" onclick="initGamingGame()">↻ Réessayer</span>
+              </div>
+            </div>
+
+            <button id="btn-gaming" class="mockup-submit" disabled onclick="alert('Inscription NexusGear confirmée !')">
+              🔒 Complétez le défi pour créer le compte
+            </button>
+          </div>
+        </article>
+
+      </div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- PAGE 5 : COMPÉTENCES LICENCE 1 & ORIENTATION WEB          -->
+    <!-- ========================================================= -->
+    <section id="bilan" class="sheet page-break-before">
+      <div class="section-header">
+        <h2>Compétences mobilisées en Licence 1 et projection</h2>
+      </div>
+
+      <p class="lead-text">
+        La conception de <strong>Captchaméléon</strong> permet de relier directement les enseignements fondamentaux de première année de <strong>Licence Informatique</strong> aux exigences concrètes d'un projet web déployable en entreprise :
+      </p>
+
+      <table>
+        <thead>
+          <tr>
+            <th style="width:26%;">Enseignement L1</th>
+            <th style="width:48%;">Mise en pratique détaillée dans le projet</th>
+            <th style="width:26%;">Notions &amp; technologies</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>Développement Web Front-End</strong></td>
+            <td>Parcours dynamique de l'arbre DOM pour repérer les formulaires existants, interception des événements de soumission, gestion des événements souris/tactiles et encapsulation CSS complète afin de ne jamais altérer le site hôte.</td>
+            <td>HTML5, CSS3, JavaScript (DOM, Events), Shadow DOM</td>
+          </tr>
+          <tr>
+            <td><strong>Architecture Client / Serveur &amp; Sécurité</strong></td>
+            <td>Association automatique d'un nom de domaine à son catalogue client, échanges asynchrones de données télémétriques, vérification d'authenticité côté serveur et délivrance d'un jeton de validation à usage unique.</td>
+            <td>Architecture HTTP, JSON, API REST, Jetons de session</td>
+          </tr>
+          <tr>
+            <td><strong>Algorithmique &amp; Géométrie 2D</strong></td>
+            <td>Calcul de distance entre un point et un segment (découpe de pizza), détection de collisions en temps réel, génération aléatoire de teintes HSL avec seuil de tolérance et algorithme de rotation sans répétition immédiate.</td>
+            <td>Algorithmique, Géométrie 2D, HTML5 Canvas, sessionStorage</td>
+          </tr>
+          <tr>
+            <td><strong>Méthodologie &amp; Génie Logiciel</strong></td>
+            <td>Découpage modulaire entre le moteur d'injection web et la bibliothèque de mini-jeux grâce à un contrat d'interface uniforme, permettant d'ajouter de nouveaux catalogues clients sans modifier le cœur du système.</td>
+            <td>Git, GitHub, Modularité, Contrat d'interface</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <div class="box-highlight" style="margin-top:18px; border-left-color:#1d4ed8;">
+        <p>
+          Ce projet confirme pleinement mon souhait de m'orienter vers le <strong>développement web</strong>. Concevoir un outil capable de s'intégrer proprement sur n'importe quel site déjà en ligne — sans modifier son code source, tout en garantissant l'isolation graphique, la gestion rigoureuse des cas d'erreur et la sécurité des échanges avec le serveur — m'a permis d'aborder de manière concrète les problématiques d'architecture front-end et back-end rencontrées en conditions réelles.
+        </p>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ========================================================= -->
+  <!-- SCRIPTS : CAPTCHA COULEUR D'ENTRÉE + 8 MINI-JEUX          -->
+  <!-- ========================================================= -->
+  <script>
+    /* ============================================================
+       0. CAPTCHA D'ENTRÉE : CURSEUR COULEUR ALÉATOIRE
+       ============================================================ */
+    let gateTargetHue = 0;
+
+    function initGateCaptcha() {
+      gateTargetHue = Math.floor(Math.random() * 360);
+      const startHue = (gateTargetHue + 135 + Math.floor(Math.random() * 90)) % 360;
+      const slider = document.getElementById('hue-slider');
+      slider.value = startHue;
+
+      document.getElementById('target-swatch').style.backgroundColor = `hsl(${gateTargetHue}, 85%, 50%)`;
+      updateUserGateColor(startHue);
+      const fb = document.getElementById('gate-feedback');
+      fb.textContent = '';
+      fb.className = 'gate-feedback';
+    }
+
+    function updateUserGateColor(hueVal) {
+      const color = `hsl(${hueVal}, 85%, 50%)`;
+      document.getElementById('user-swatch').style.backgroundColor = color;
+      document.getElementById('gate-chameleon-body').setAttribute('fill', color);
+      document.getElementById('gate-chameleon-tail').setAttribute('stroke', color);
+    }
+
+    document.getElementById('hue-slider').addEventListener('input', (e) => {
+      updateUserGateColor(Number(e.target.value));
+    });
+
+    function verifyGateColor() {
+      const userHue = Number(document.getElementById('hue-slider').value);
+      const diff = Math.min(Math.abs(userHue - gateTargetHue), 360 - Math.abs(userHue - gateTargetHue));
+      const fb = document.getElementById('gate-feedback');
+      const card = document.getElementById('gate-card');
+
+      if (diff <= 15) {
+        fb.textContent = '✔ Couleur validée ! Ouverture du dossier...';
+        fb.className = 'gate-feedback success';
+        setTimeout(() => {
+          document.getElementById('gate-overlay').classList.add('unlocked');
+        }, 550);
+      } else {
+        card.classList.remove('shake');
+        void card.offsetWidth;
+        card.classList.add('shake');
+        initGateCaptcha();
+        fb.textContent = '❌ Teinte incorrecte ! Une nouvelle couleur aléatoire a été tirée, recommencez.';
+        fb.className = 'gate-feedback error';
+      }
+    }
+
+    function openGateCaptcha() {
+      initGateCaptcha();
+      document.getElementById('gate-overlay').classList.remove('unlocked');
+    }
+
+    /* Utilitaire d'affichage d'erreur sur les mini-jeux */
+    function flashCanvasError(canvasId, message, onResetCallback) {
+      const canvas = document.getElementById(canvasId);
+      const ctx = canvas.getContext('2d');
+      ctx.fillStyle = 'rgba(220, 38, 38, 0.93)';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 12px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(message, canvas.width / 2, 43);
+      ctx.font = '11px sans-serif';
+      ctx.fillText('Réinitialisation complète...', canvas.width / 2, 62);
+      setTimeout(onResetCallback, 900);
+    }
+
+    /* ============================================================
+       1. PIZZERIA : 2 JEUX AVEC ERREURS STRICTES
+       ============================================================ */
+    let pizzaMode = 0;
+    let pizzaCuts = 0, pizzaDone = false, pizzaLocked = false, pizzaDragging = false, pizzaStart = null, pizzaLines = [];
+    let basilLeaves = [], olives = [];
+
+    function reloadPizzaSite() {
+      pizzaMode = (pizzaMode + 1) % 2;
+      document.getElementById('badge-pizza-game').textContent = `Jeu affiché : ${pizzaMode + 1} / 2`;
+      initPizzaGame();
+    }
+
+    function initPizzaGame() {
+      pizzaCuts = 0; pizzaDone = false; pizzaLocked = false; pizzaLines = []; basilLeaves = [];
+      const btn = document.getElementById('btn-pizza');
+      btn.disabled = true;
+      btn.textContent = '🔒 Complétez le défi pour commander (14,50 €)';
+      document.getElementById('status-pizza').style.color = '#c0392b';
+
+      if (pizzaMode === 0) {
+        document.getElementById('title-pizza').textContent = '🍕 Coupez en 6 parts en passant par le centre';
+        document.getElementById('status-pizza').textContent = '0 / 3';
+        document.getElementById('hint-pizza').textContent = 'Attention : un trait hors centre annule tout';
+      } else {
+        document.getElementById('title-pizza').textContent = '🌿 Posez 4 feuilles de basilic sans toucher les olives';
+        document.getElementById('status-pizza').textContent = '0 / 4';
+        document.getElementById('hint-pizza').textContent = 'Toucher une olive noire remet à 0';
+        olives = [
+          { x: 145, y: 34 },
+          { x: 176, y: 36 },
+          { x: 147, y: 58 },
+          { x: 175, y: 57 }
+        ];
+      }
+      drawPizza();
+    }
+
+    function distPointToSegment(px, py, x1, y1, x2, y2) {
+      const dx = x2 - x1, dy = y2 - y1;
+      const lenSq = dx * dx + dy * dy;
+      if (lenSq === 0) return Math.hypot(px - x1, py - y1);
+      let t = ((px - x1) * dx + (py - y1) * dy) / lenSq;
+      t = Math.max(0, Math.min(1, t));
+      return Math.hypot(px - (x1 + t * dx), py - (y1 + t * dy));
+    }
+
+    function drawPizza(previewEnd = null) {
+      const canvas = document.getElementById('canvas-pizza');
+      const ctx = canvas.getContext('2d');
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      ctx.fillStyle = '#f8edeb';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      const cx = 160, cy = 47, r = 38;
+      ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.fillStyle = '#d97706'; ctx.fill();
+      ctx.beginPath(); ctx.arc(cx, cy, r - 5, 0, Math.PI * 2); ctx.fillStyle = '#facc15'; ctx.fill();
+      ctx.beginPath(); ctx.arc(cx, cy, r - 8, 0, Math.PI * 2); ctx.fillStyle = '#dc2626'; ctx.fill();
+
+      [[-18,0],[18,0],[0,-21],[0,21]].forEach(([dx, dy]) => {
+        ctx.beginPath(); ctx.arc(cx + dx, cy + dy, 4.2, 0, Math.PI * 2);
+        ctx.fillStyle = '#fffdf9'; ctx.fill();
+      });
+
+      if (pizzaMode === 0) {
+        ctx.save();
+        ctx.setLineDash([4, 4]);
+        ctx.strokeStyle = 'rgba(44, 24, 16, 0.35)';
+        ctx.lineWidth = 1.5;
+        for (let i = 0; i < 3; i++) {
+          const angle = (i * Math.PI) / 3;
+          ctx.beginPath();
+          ctx.moveTo(cx - Math.cos(angle) * r, cy - Math.sin(angle) * r);
+          ctx.lineTo(cx + Math.cos(angle) * r, cy + Math.sin(angle) * r);
+          ctx.stroke();
+        }
+        ctx.restore();
+
+        ctx.beginPath(); ctx.arc(cx, cy, 4, 0, Math.PI * 2);
+        ctx.fillStyle = '#2c1810'; ctx.fill();
+
+        ctx.strokeStyle = '#2c1810';
+        ctx.lineWidth = 2.6;
+        pizzaLines.forEach(l => { ctx.beginPath(); ctx.moveTo(l.x1, l.y1); ctx.lineTo(l.x2, l.y2); ctx.stroke(); });
+
+        if (pizzaDragging && pizzaStart && previewEnd) {
+          ctx.strokeStyle = '#16a34a';
+          ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.moveTo(pizzaStart.x, pizzaStart.y); ctx.lineTo(previewEnd.x, previewEnd.y); ctx.stroke();
+        }
+      } else {
+        olives.forEach(o => {
+          ctx.beginPath(); ctx.arc(o.x, o.y, 5.5, 0, Math.PI * 2);
+          ctx.fillStyle = '#1e293b'; ctx.fill();
+          ctx.beginPath(); ctx.arc(o.x, o.y, 2, 0, Math.PI * 2);
+          ctx.fillStyle = '#dc2626'; ctx.fill();
+        });
+
+        basilLeaves.forEach(b => {
+          ctx.save();
+          ctx.translate(b.x, b.y);
+          ctx.rotate(b.angle);
+          ctx.beginPath();
+          ctx.ellipse(0, 0, 7, 3.8, 0, 0, Math.PI * 2);
+          ctx.fillStyle = '#16a34a'; ctx.fill();
+          ctx.strokeStyle = '#14532d'; ctx.lineWidth = 1; ctx.stroke();
+          ctx.restore();
+        });
+      }
+
+      if (pizzaDone) {
+        ctx.fillStyle = 'rgba(22, 163, 74, 0.93)';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.fillStyle = '#ffffff';
+        ctx.font = 'bold 13.5px Georgia';
+        ctx.textAlign = 'center';
+        ctx.fillText(pizzaMode === 0 ? '✔ 6 parts parfaites ! Vérification réussie.' : '✔ Garniture réussie ! Vérification validée.', cx, 51);
+      }
+    }
+
+    (function setupPizzaEvents() {
+      const canvas = document.getElementById('canvas-pizza');
+      const getPos = (e) => {
+        const rect = canvas.getBoundingClientRect();
+        return {
+          x: (e.clientX - rect.left) * (canvas.width / rect.width),
+          y: (e.clientY - rect.top) * (canvas.height / rect.height)
+        };
+      };
+
+      canvas.addEventListener('mousedown', (e) => {
+        if (pizzaDone || pizzaLocked) return;
+        const pos = getPos(e);
+        if (pizzaMode === 0) {
+          pizzaDragging = true;
+          pizzaStart = pos;
+        } else {
+          const distCenter = Math.hypot(pos.x - 160, pos.y - 47);
+          const hitOlive = olives.some(o => Math.hypot(pos.x - o.x, pos.y - o.y) < 9);
+          if (hitOlive || distCenter > 34) {
+            pizzaLocked = true;
+            document.getElementById('status-pizza').textContent = '❌ Erreur';
+            flashCanvasError('canvas-pizza', '❌ Olive touchée ou hors pizza !', initPizzaGame);
+            return;
+          }
+          basilLeaves.push({ x: pos.x, y: pos.y, angle: basilLeaves.length * 0.9 });
+          document.getElementById('status-pizza').textContent = `${basilLeaves.length} / 4`;
+          if (basilLeaves.length >= 4) {
+            pizzaDone = true;
+            document.getElementById('status-pizza').textContent = '✔ Validé';
+            document.getElementById('status-pizza').style.color = '#16a34a';
+            const btn = document.getElementById('btn-pizza');
+            btn.disabled = false;
+            btn.textContent = '🍕 Valider la commande (14,50 €)';
+          }
+          drawPizza();
+        }
+      });
+
+      canvas.addEventListener('mousemove', (e) => {
+        if (pizzaMode === 0 && pizzaDragging && !pizzaLocked) drawPizza(getPos(e));
+      });
+
+      window.addEventListener('mouseup', (e) => {
+        if (pizzaMode !== 0 || !pizzaDragging || pizzaLocked) return;
+        pizzaDragging = false;
+        const end = getPos(e);
+        const length = Math.hypot(end.x - pizzaStart.x, end.y - pizzaStart.y);
+        if (length < 10) { drawPizza(); return; }
+
+        const distCenter = distPointToSegment(160, 47, pizzaStart.x, pizzaStart.y, end.x, end.y);
+        if (length < 44 || distCenter > 13) {
+          pizzaLocked = true;
+          document.getElementById('status-pizza').textContent = '❌ Raté';
+          flashCanvasError('canvas-pizza', '❌ Coupe trop courte ou hors du centre !', initPizzaGame);
+          return;
+        }
+
+        pizzaLines.push({ x1: pizzaStart.x, y1: pizzaStart.y, x2: end.x, y2: end.y });
+        pizzaCuts++;
+        document.getElementById('status-pizza').textContent = `${pizzaCuts} / 3`;
+        if (pizzaCuts >= 3) {
+          pizzaDone = true;
+          document.getElementById('status-pizza').textContent = '✔ Validé';
+          document.getElementById('status-pizza').style.color = '#16a34a';
+          const btn = document.getElementById('btn-pizza');
+          btn.disabled = false;
+          btn.textContent = '🍕 Valider la commande (14,50 €)';
+        }
+        drawPizza();
+      });
+    })();
+
+    /* ============================================================
+       2. FLEURISTE : 2 JEUX AVEC ERREURS STRICTES
+       ============================================================ */
+    let floristMode = 0;
+    let petals = [], thorns = [], petalsCaught = 0, floristAnimId = null, floristLocked = false;
+    let buds = [], nextBudNum = 1;
+
+    function reloadFloristSite() {
+      floristMode = (floristMode + 1) % 2;
+      document.getElementById('badge-florist-game').textContent = `Jeu affiché : ${floristMode + 1} / 2`;
+      initFloristGame();
+    }
+
+    function initFloristGame() {
+      cancelAnimationFrame(floristAnimId);
+      petalsCaught = 0; nextBudNum = 1; floristLocked = false;
+      const btn = document.getElementById('btn-florist');
+      btn.disabled = true;
+      btn.textContent = '🔒 Complétez le défi pour valider';
+      document.getElementById('status-florist').style.color = '#d96b8a';
+
+      if (floristMode === 0) {
+        document.getElementById('title-florist').textContent = '🌸 Attrapez 4 pétales (évitez les épines !)';
+        document.getElementById('status-florist').textContent = '0 / 4';
+        document.getElementById('hint-florist').textContent = 'Toucher une épine remet à 0';
+        petals = Array.from({ length: 4 }, (_, i) => ({
+          x: 48 + i * 74, y: 15 + (i % 2) * 20, vy: 0.36 + i * 0.07, caught: false
+        }));
+        thorns = [
+          { x: 85, y: 30, vy: 0.45 },
+          { x: 225, y: 14, vy: 0.4 }
+        ];
+        loopFlorist();
+      } else {
+        document.getElementById('title-florist').textContent = '🌷 Faites éclore les fleurs dans l’ordre (1 → 3)';
+        document.getElementById('status-florist').textContent = '0 / 3';
+        document.getElementById('hint-florist').textContent = 'Un mauvais ordre referme tout';
+        const xs = [75, 160, 245];
+        const order = [1, 2, 3].sort(() => Math.random() - 0.5);
+        buds = xs.map((x, i) => ({ x, y: 47, num: order[i], bloomed: false }));
+        drawFloristBuds();
+      }
+    }
+
+    function loopFlorist() {
+      if (floristLocked) return;
+      const canvas = document.getElementById('canvas-florist');
+      const ctx = canvas.getContext('2d');
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.fillStyle = '#fff5f7';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      petals.forEach(p => {
+        if (p.caught) return;
+        p.y += p.vy;
+        if (p.y > canvas.height - 8) p.y = 10;
+        ctx.save();
+        ctx.translate(p.x, p.y);
+        ctx.rotate(p.y * 0.04);
+        ctx.beginPath(); ctx.ellipse(0, 0, 11, 6.5, 0, 0, Math.PI * 2);
+        ctx.fillStyle = '#ec4899'; ctx.fill();
+        ctx.restore();
+      });
+
+      thorns.forEach(t => {
+        t.y += t.vy;
+        if (t.y > canvas.height - 8) t.y = 10;
+        ctx.save();
+        ctx.translate(t.x, t.y);
+        ctx.beginPath();
+        ctx.moveTo(0, -9); ctx.lineTo(8, 7); ctx.lineTo(-8, 7); ctx.closePath();
+        ctx.fillStyle = '#3f2e3e'; ctx.fill();
+        ctx.strokeStyle = '#dc2626'; ctx.lineWidth = 1.5; ctx.stroke();
+        ctx.restore();
+      });
+
+      if (petalsCaught >= 4) {
+        ctx.fillStyle = 'rgba(74, 124, 89, 0.93)';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.fillStyle = '#ffffff';
+        ctx.font = 'bold 13.5px Georgia';
+        ctx.textAlign = 'center';
+        ctx.fillText('🌸 Bouquet composé sans épine !', 160, 51);
+        return;
+      }
+      floristAnimId = requestAnimationFrame(loopFlorist);
+    }
+
+    function drawFloristBuds() {
+      const canvas = document.getElementById('canvas-florist');
+      const ctx = canvas.getContext('2d');
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.fillStyle = '#fff5f7';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      buds.forEach(b => {
+        ctx.strokeStyle = '#4a7c59';
+        ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.moveTo(b.x, b.y + 34); ctx.lineTo(b.x, b.y); ctx.stroke();
+
+        if (!b.bloomed) {
+          ctx.beginPath(); ctx.arc(b.x, b.y, 13, 0, Math.PI * 2);
+          ctx.fillStyle = '#bbf7d0'; ctx.fill();
+          ctx.strokeStyle = '#4a7c59'; ctx.lineWidth = 2; ctx.stroke();
+          ctx.fillStyle = '#14532d';
+          ctx.font = 'bold 12px Arial';
+          ctx.textAlign = 'center';
+          ctx.fillText(b.num, b.x, b.y + 4);
+        } else {
+          for (let a = 0; a < 5; a++) {
+            const ang = (a * Math.PI * 2) / 5;
+            ctx.beginPath();
+            ctx.arc(b.x + Math.cos(ang) * 10, b.y + Math.sin(ang) * 10, 8, 0, Math.PI * 2);
+            ctx.fillStyle = '#d96b8a'; ctx.fill();
+          }
+          ctx.beginPath(); ctx.arc(b.x, b.y, 6, 0, Math.PI * 2);
+          ctx.fillStyle = '#fef08a'; ctx.fill();
+        }
+      });
+
+      if (nextBudNum > 3) {
+        ctx.fillStyle = 'rgba(74, 124, 89, 0.93)';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.fillStyle = '#ffffff';
+        ctx.font = 'bold 13.5px Georgia';
+        ctx.textAlign = 'center';
+        ctx.fillText('🌷 Éclosion réussie dans l’ordre !', 160, 51);
+      }
+    }
+
+    document.getElementById('canvas-florist').addEventListener('click', (e) => {
+      if (floristLocked) return;
+      const canvas = e.target;
+      const rect = canvas.getBoundingClientRect();
+      const mx = (e.clientX - rect.left) * (canvas.width / rect.width);
+      const my = (e.clientY - rect.top) * (canvas.height / rect.height);
+
+      if (floristMode === 0) {
+        if (petalsCaught >= 4) return;
+        if (thorns.some(t => Math.hypot(mx - t.x, my - t.y) < 16)) {
+          floristLocked = true;
+          cancelAnimationFrame(floristAnimId);
+          document.getElementById('status-florist').textContent = '❌ Épine';
+          flashCanvasError('canvas-florist', '❌ Vous avez touché une épine !', initFloristGame);
+          return;
+        }
+        petals.forEach(p => {
+          if (!p.caught && Math.hypot(mx - p.x, my - p.y) < 20) {
+            p.caught = true;
+            petalsCaught++;
+            document.getElementById('status-florist').textContent = `${petalsCaught} / 4`;
+            if (petalsCaught >= 4) {
+              document.getElementById('status-florist').textContent = '✔ Validé';
+              const btn = document.getElementById('btn-florist');
+              btn.disabled = false;
+              btn.textContent = '💐 Confirmer la livraison du bouquet';
+            }
+          }
+        });
+      } else {
+        if (nextBudNum > 3) return;
+        buds.forEach(b => {
+          if (!b.bloomed && Math.hypot(mx - b.x, my - b.y) < 20) {
+            if (b.num !== nextBudNum) {
+              floristLocked = true;
+              document.getElementById('status-florist').textContent = '❌ Erreur';
+              flashCanvasError('canvas-florist', `❌ Mauvais ordre (attendu : ${nextBudNum}) !`, initFloristGame);
+              return;
+            }
+            b.bloomed = true;
+            nextBudNum++;
+            document.getElementById('status-florist').textContent = `${nextBudNum - 1} / 3`;
+            if (nextBudNum > 3) {
+              document.getElementById('status-florist').textContent = '✔ Validé';
+              const btn = document.getElementById('btn-florist');
+              btn.disabled = false;
+              btn.textContent = '💐 Confirmer la livraison du bouquet';
+            }
+            drawFloristBuds();
+          }
+        });
+      }
+    });
+
+    /* ============================================================
+       3. BANQUE : 2 JEUX AVEC ERREURS STRICTES
+       ============================================================ */
+    let bankMode = 0;
+    let bankSliderX = 36, bankDragging = false, bankDone = false, bankLocked = false, bankTargetX = 215;
+    let shields = [], nextShieldNum = 1;
+
+    function reloadBankSite() {
+      bankMode = (bankMode + 1) % 2;
+      document.getElementById('badge-bank-game').textContent = `Jeu affiché : ${bankMode + 1} / 2`;
+      initBankGame();
+    }
+
+    function initBankGame() {
+      bankSliderX = 36; bankDragging = false; bankDone = false; bankLocked = false; nextShieldNum = 1;
+      const btn = document.getElementById('btn-bank');
+      btn.disabled = true;
+      btn.textContent = '🔒 Déverrouillez pour signer le virement';
+      document.getElementById('status-bank').style.color = '#b45309';
+
+      if (bankMode === 0) {
+        bankTargetX = 165 + Math.floor(Math.random() * 65);
+        document.getElementById('title-bank').textContent = '🛡️ Arrêtez le verrou dans la zone dorée';
+        document.getElementById('status-bank').textContent = 'En attente';
+        document.getElementById('hint-bank').textContent = 'Ne dépassez pas la zone rouge';
+      } else {
+        document.getElementById('title-bank').textContent = '🔐 Cliquez les boucliers dans l’ordre (1 → 4)';
+        document.getElementById('status-bank').textContent = '0 / 4';
+        document.getElementById('hint-bank').textContent = 'Une erreur remélange tous les codes';
+        const coords = [{x: 56, y: 47}, {x: 125, y: 47}, {x: 195, y: 47}, {x: 264, y: 47}];
+        const nums = [1, 2, 3, 4].sort(() => Math.random() - 0.5);
+        shields = coords.map((c, idx) => ({ x: c.x, y: c.y, num: nums[idx], done: false }));
+      }
+      drawBank();
+    }
+
+    function drawBank() {
+      const canvas = document.getElementById('canvas-bank');
+      const ctx = canvas.getContext('2d');
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.fillStyle = '#f8fafc';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      if (bankMode === 0) {
+        ctx.fillStyle = '#e2e8f0';
+        ctx.fillRect(20, 40, 280, 14);
+
+        ctx.fillStyle = '#fef3c7';
+        ctx.strokeStyle = '#c59b27';
+        ctx.lineWidth = 2;
+        ctx.fillRect(bankTargetX - 18, 26, 36, 42);
+        ctx.strokeRect(bankTargetX - 18, 26, 36, 42);
+
+        ctx.fillStyle = '#fee2e2';
+        ctx.strokeStyle = '#dc2626';
+        ctx.fillRect(bankTargetX + 20, 26, 34, 42);
+        ctx.strokeRect(bankTargetX + 20, 26, 34, 42);
+
+        ctx.fillStyle = '#0f2942';
+        ctx.fillRect(bankSliderX - 14, 29, 28, 36);
+        ctx.fillStyle = '#c59b27';
+        ctx.fillRect(bankSliderX - 4, 40, 8, 14);
+      } else {
+        shields.forEach(s => {
+          ctx.fillStyle = s.done ? '#15803d' : '#0f2942';
+          ctx.fillRect(s.x - 21, s.y - 20, 42, 40);
+          ctx.strokeStyle = '#c59b27';
+          ctx.lineWidth = 2;
+          ctx.strokeRect(s.x - 21, s.y - 20, 42, 40);
+
+          ctx.fillStyle = '#ffffff';
+          ctx.font = 'bold 16px Arial';
+          ctx.textAlign = 'center';
+          ctx.fillText(s.done ? '✔' : s.num, s.x, s.y + 6);
+        });
+      }
+
+      if (bankDone) {
+        ctx.fillStyle = 'rgba(15, 41, 66, 0.94)';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.fillStyle = '#facc15';
+        ctx.font = 'bold 13.5px Arial';
+        ctx.textAlign = 'center';
+        ctx.fillText('🛡️ Identité authentifiée ! Virement autorisé.', 160, 51);
+      }
+    }
+
+    (function setupBankEvents() {
+      const canvas = document.getElementById('canvas-bank');
+      canvas.addEventListener('mousedown', (e) => {
+        if (bankDone || bankLocked) return;
+        const rect = canvas.getBoundingClientRect();
+        const mx = (e.clientX - rect.left) * (canvas.width / rect.width);
+        const my = (e.clientY - rect.top) * (canvas.height / rect.height);
+
+        if (bankMode === 0) {
+          if (Math.abs(mx - bankSliderX) < 28) bankDragging = true;
+        } else {
+          shields.forEach(s => {
+            if (!s.done && Math.abs(mx - s.x) < 24 && Math.abs(my - s.y) < 22) {
+              if (s.num !== nextShieldNum) {
+                bankLocked = true;
+                document.getElementById('status-bank').textContent = '❌ Code faux';
+                flashCanvasError('canvas-bank', `❌ Séquence erronée (attendu : ${nextShieldNum}) !`, initBankGame);
+                return;
+              }
+              s.done = true;
+              nextShieldNum++;
+              document.getElementById('status-bank').textContent = `${nextShieldNum - 1} / 4`;
+              if (nextShieldNum > 4) {
+                bankDone = true;
+                document.getElementById('status-bank').textContent = '✔ Authentifié';
+                document.getElementById('status-bank').style.color = '#15803d';
+                const btn = document.getElementById('btn-bank');
+                btn.disabled = false;
+                btn.textContent = '✅ Valider le virement (450,00 €)';
+              }
+              drawBank();
+            }
+          });
+        }
+      });
+
+      window.addEventListener('mousemove', (e) => {
+        if (bankMode !== 0 || !bankDragging || bankDone || bankLocked) return;
+        const rect = canvas.getBoundingClientRect();
+        const mx = (e.clientX - rect.left) * (canvas.width / rect.width);
+        bankSliderX = Math.max(36, Math.min(284, mx));
+        if (bankSliderX > bankTargetX + 18) {
+          bankDragging = false;
+          bankLocked = true;
+          document.getElementById('status-bank').textContent = '❌ Dépassement';
+          flashCanvasError('canvas-bank', '❌ Zone rouge atteinte ! Cible déplacée.', initBankGame);
+          return;
+        }
+        drawBank();
+      });
+
+      window.addEventListener('mouseup', () => {
+        if (bankMode !== 0 || !bankDragging || bankLocked) return;
+        bankDragging = false;
+        if (Math.abs(bankSliderX - bankTargetX) <= 15) {
+          bankDone = true;
+          document.getElementById('status-bank').textContent = '✔ Authentifié';
+          document.getElementById('status-bank').style.color = '#15803d';
+          const btn = document.getElementById('btn-bank');
+          btn.disabled = false;
+          btn.textContent = '✅ Valider le virement (450,00 €)';
+          drawBank();
+        } else {
+          bankLocked = true;
+          document.getElementById('status-bank').textContent = '❌ Trop court';
+          flashCanvasError('canvas-bank', '❌ Relâché hors de la zone dorée !', initBankGame);
+        }
+      });
+    })();
+
+    /* ============================================================
+       4. HIGH-TECH : DÉMARRAGE AU SURVOL + FLUX SÉQUENTIEL
+       ============================================================ */
+    let gamingMode = 0;
+    let basketX = 160, activeDrop = null, dropQueue = [], chipsCaught = 0;
+    let gamingAnimId = null, gamingLocked = false, gamingStarted = false, gamingDone = false;
+    let nodes = [], nodesActive = 0, laserX = 65, laserDir = 1.45;
+
+    function reloadGamingSite() {
+      gamingMode = (gamingMode + 1) % 2;
+      document.getElementById('badge-gaming-game').textContent = `Jeu affiché : ${gamingMode + 1} / 2`;
+      initGamingGame();
+    }
+
+    function buildGamingDropQueue() {
+      return [
+        { x: 95,  y: -12, vy: 1.25, type: 'chip' },
+        { x: 215, y: -12, vy: 1.35, type: 'virus' },
+        { x: 165, y: -12, vy: 1.35, type: 'chip' },
+        { x: 85,  y: -12, vy: 1.4,  type: 'virus' },
+        { x: 235, y: -12, vy: 1.4,  type: 'chip' }
+      ];
+    }
+
+    function initGamingGame() {
+      if (gamingAnimId) cancelAnimationFrame(gamingAnimId);
+      gamingAnimId = null;
+      chipsCaught = 0;
+      basketX = 160;
+      nodesActive = 0;
+      gamingLocked = false;
+      gamingStarted = false;
+      gamingDone = false;
+
+      const btn = document.getElementById('btn-gaming');
+      btn.disabled = true;
+      btn.textContent = '🔒 Complétez le défi pour créer le compte';
+      document.getElementById('status-gaming').style.color = '#06b6d4';
+
+      if (gamingMode === 0) {
+        document.getElementById('title-gaming').textContent = '🎮 Attrapez 3 puces (évitez les virus !)';
+        document.getElementById('status-gaming').textContent = '0 / 3';
+        document.getElementById('hint-gaming').textContent = 'Survolez la zone pour lancer • Évitez les triangles rouges';
+        dropQueue = buildGamingDropQueue();
+        activeDrop = dropQueue.shift();
+        drawGamingCatchIdle();
+      } else {
+        document.getElementById('title-gaming').textContent = '⚡ Activez les 3 nœuds sans toucher le laser';
+        document.getElementById('status-gaming').textContent = '0 / 3';
+        document.getElementById('hint-gaming').textContent = 'Cliquez sur un nœud quand le laser rouge est éloigné';
+        laserX = 55;
+        laserDir = 1.45;
+        nodes = [
+          { x: 75, y: 47, active: false },
+          { x: 160, y: 47, active: false },
+          { x: 245, y: 47, active: false }
+        ];
+        loopGamingLaser();
+      }
+    }
+
+    function drawGamingCatchIdle() {
+      const canvas = document.getElementById('canvas-gaming');
+      const ctx = canvas.getContext('2d');
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.fillStyle = '#0f172a';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      ctx.fillStyle = '#7c3aed';
+      ctx.fillRect(basketX - 34, 74, 68, 10);
+      ctx.fillStyle = '#06b6d4';
+      ctx.fillRect(basketX - 26, 71, 52, 3);
+
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.72)';
+      ctx.fillRect(28, 22, 264, 34);
+      ctx.strokeStyle = '#06b6d4';
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(28, 22, 264, 34);
+      ctx.fillStyle = '#e2e8f0';
+      ctx.font = 'bold 11.5px Arial';
+      ctx.textAlign = 'center';
+      ctx.fillText('▶ Déplacez le curseur ici pour démarrer', 160, 43);
+    }
+
+    function loopGaming() {
+      if (gamingLocked || gamingDone || gamingMode !== 0 || !gamingStarted) return;
+
+      const canvas = document.getElementById('canvas-gaming');
+      const ctx = canvas.getContext('2d');
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.fillStyle = '#0f172a';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      ctx.fillStyle = '#7c3aed';
+      ctx.fillRect(basketX - 34, 74, 68, 10);
+      ctx.fillStyle = '#06b6d4';
+      ctx.fillRect(basketX - 26, 71, 52, 3);
+
+      if (activeDrop) {
+        activeDrop.y += activeDrop.vy;
+
+        if (activeDrop.type === 'chip') {
+          ctx.fillStyle = '#06b6d4';
+          ctx.fillRect(activeDrop.x - 8, activeDrop.y - 8, 16, 16);
+          ctx.strokeStyle = '#ffffff';
+          ctx.lineWidth = 1.5;
+          ctx.strokeRect(activeDrop.x - 8, activeDrop.y - 8, 16, 16);
+        } else {
+          ctx.beginPath();
+          ctx.moveTo(activeDrop.x, activeDrop.y - 9);
+          ctx.lineTo(activeDrop.x + 9, activeDrop.y + 8);
+          ctx.lineTo(activeDrop.x - 9, activeDrop.y + 8);
+          ctx.closePath();
+          ctx.fillStyle = '#ef4444';
+          ctx.fill();
+          ctx.strokeStyle = '#fecaca';
+          ctx.lineWidth = 1.2;
+          ctx.stroke();
+        }
+
+        if (activeDrop.y >= 64 && activeDrop.y <= 84 && Math.abs(activeDrop.x - basketX) <= 38) {
+          if (activeDrop.type === 'virus') {
+            gamingLocked = true;
+            document.getElementById('status-gaming').textContent = '❌ Virus';
+            document.getElementById('status-gaming').style.color = '#ef4444';
+            flashCanvasError('canvas-gaming', '❌ Virus intercepté ! Score remis à 0.', initGamingGame);
+            return;
+          } else {
+            chipsCaught++;
+            document.getElementById('status-gaming').textContent = `${chipsCaught} / 3`;
+            if (chipsCaught >= 3) {
+              gamingDone = true;
+              document.getElementById('status-gaming').textContent = '✔ Validé';
+              const btn = document.getElementById('btn-gaming');
+              btn.disabled = false;
+              btn.textContent = '🚀 Finaliser mon inscription NexusGear';
+
+              ctx.fillStyle = 'rgba(124, 58, 237, 0.94)';
+              ctx.fillRect(0, 0, canvas.width, canvas.height);
+              ctx.fillStyle = '#ffffff';
+              ctx.font = 'bold 13.5px Arial';
+              ctx.textAlign = 'center';
+              ctx.fillText('⚡ Vérification réussie ! Accès autorisé.', 160, 51);
+              return;
+            }
+            activeDrop = dropQueue.length > 0
+              ? dropQueue.shift()
+              : { x: 55 + Math.random() * 210, y: -12, vy: 1.35, type: 'chip' };
+          }
+        } else if (activeDrop.y > canvas.height + 8) {
+          if (activeDrop.type === 'chip') {
+            gamingLocked = true;
+            document.getElementById('status-gaming').textContent = '❌ Manqué';
+            document.getElementById('status-gaming').style.color = '#ef4444';
+            flashCanvasError('canvas-gaming', '❌ Puce manquée ! Tout recommence.', initGamingGame);
+            return;
+          }
+          activeDrop = dropQueue.length > 0
+            ? dropQueue.shift()
+            : { x: 55 + Math.random() * 210, y: -12, vy: 1.35, type: 'chip' };
+        }
+      }
+
+      gamingAnimId = requestAnimationFrame(loopGaming);
+    }
+
+    function loopGamingLaser() {
+      if (gamingLocked || gamingDone || gamingMode !== 1) return;
+
+      const canvas = document.getElementById('canvas-gaming');
+      const ctx = canvas.getContext('2d');
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.fillStyle = '#0f172a';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      ctx.strokeStyle = nodesActive >= 3 ? '#06b6d4' : '#334155';
+      ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.moveTo(75, 47); ctx.lineTo(245, 47); ctx.stroke();
+
+      nodes.forEach(n => {
+        ctx.beginPath(); ctx.arc(n.x, n.y, 16, 0, Math.PI * 2);
+        ctx.fillStyle = n.active ? '#06b6d4' : '#1e293b';
+        ctx.fill();
+        ctx.strokeStyle = n.active ? '#ffffff' : '#7c3aed';
+        ctx.lineWidth = 2.5;
+        ctx.stroke();
+
+        ctx.fillStyle = n.active ? '#0f172a' : '#94a3b8';
+        ctx.font = 'bold 11px Arial';
+        ctx.textAlign = 'center';
+        ctx.fillText(n.active ? 'ON' : '⚡', n.x, n.y + 4);
+      });
+
+      laserX += laserDir;
+      if (laserX > 280 || laserX < 40) laserDir *= -1;
+      ctx.strokeStyle = '#ef4444';
+      ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.moveTo(laserX, 8); ctx.lineTo(laserX, 86); ctx.stroke();
+
+      gamingAnimId = requestAnimationFrame(loopGamingLaser);
+    }
+
+    (function setupGamingEvents() {
+      const canvas = document.getElementById('canvas-gaming');
+
+      const updateBasketFromClientX = (clientX) => {
+        if (gamingMode !== 0 || gamingLocked || gamingDone) return;
+        const rect = canvas.getBoundingClientRect();
+        const mx = (clientX - rect.left) * (canvas.width / rect.width);
+        basketX = Math.max(36, Math.min(284, mx));
+        if (!gamingStarted) {
+          gamingStarted = true;
+          loopGaming();
+        }
+      };
+
+      canvas.addEventListener('mousemove', (e) => updateBasketFromClientX(e.clientX));
+      canvas.addEventListener('touchmove', (e) => {
+        if (e.touches && e.touches.length > 0) {
+          updateBasketFromClientX(e.touches[0].clientX);
+        }
+      }, { passive: true });
+
+      canvas.addEventListener('click', (e) => {
+        if (gamingMode !== 1 || gamingLocked || gamingDone) return;
+        const rect = canvas.getBoundingClientRect();
+        const mx = (e.clientX - rect.left) * (canvas.width / rect.width);
+        const my = (e.clientY - rect.top) * (canvas.height / rect.height);
+
+        nodes.forEach(n => {
+          if (!n.active && Math.hypot(mx - n.x, my - n.y) <= 19) {
+            if (Math.abs(laserX - n.x) <= 15) {
+              gamingLocked = true;
+              if (gamingAnimId) cancelAnimationFrame(gamingAnimId);
+              document.getElementById('status-gaming').textContent = '❌ Court-circuit';
+              document.getElementById('status-gaming').style.color = '#ef4444';
+              flashCanvasError('canvas-gaming', '❌ Laser touché ! Circuit réinitialisé.', initGamingGame);
+              return;
+            }
+            n.active = true;
+            nodesActive++;
+            document.getElementById('status-gaming').textContent = `${nodesActive} / 3`;
+            if (nodesActive >= 3) {
+              gamingDone = true;
+              if (gamingAnimId) cancelAnimationFrame(gamingAnimId);
+              document.getElementById('status-gaming').textContent = '✔ Validé';
+              const btn = document.getElementById('btn-gaming');
+              btn.disabled = false;
+              btn.textContent = '🚀 Finaliser mon inscription NexusGear';
+
+              const ctx = canvas.getContext('2d');
+              ctx.fillStyle = 'rgba(124, 58, 237, 0.94)';
+              ctx.fillRect(0, 0, canvas.width, canvas.height);
+              ctx.fillStyle = '#ffffff';
+              ctx.font = 'bold 13.5px Arial';
+              ctx.textAlign = 'center';
+              ctx.fillText('⚡ Circuit alimenté ! Accès autorisé.', 160, 51);
+            }
+          }
+        });
+      });
+    })();
+
+    /* Initialisation au démarrage */
+    initGateCaptcha();
+    initPizzaGame();
+    initFloristGame();
+    initBankGame();
+    initGamingGame();
+  </script>
+</body>
+</html>
